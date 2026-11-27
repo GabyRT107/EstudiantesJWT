@@ -1,0 +1,63 @@
+generator client {
+  provider                    = "prisma-client-py"
+  interface                   = "asyncio"
+  recursive_type_depth        = 5
+  enable_experimental_decimal = true
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Usuario {
+  id            Int       @id @default(autoincrement())
+  username      String    @unique @db.VarChar(50)
+  password_hash String
+  rol           String    @default("estudiante") @db.VarChar(30) // 'estudiante' | 'administrador'
+  creado_en     DateTime? @default(now())
+
+  @@map("usuarios")
+}
+
+model Estudiante {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @db.VarChar(100)
+  email         String        @unique @db.VarChar(100)
+  fecha_nac     DateTime?     @db.Date
+  inscripciones Inscripcion[]
+
+  @@map("estudiantes")
+}
+
+model Curso {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @db.VarChar(100)
+  creditos      Int?          @default(5)
+  inscripciones Inscripcion[]
+
+  @@map("cursos")
+}
+
+model Inscripcion {
+  id             Int            @id @default(autoincrement())
+  estudiante_id  Int
+  curso_id       Int
+  estudiante     Estudiante     @relation(fields: [estudiante_id], references: [id], onDelete: Cascade)
+  curso          Curso          @relation(fields: [curso_id], references: [id], onDelete: Cascade)
+  calificaciones Calificacion[]
+
+  @@unique([estudiante_id, curso_id])
+  @@map("inscripciones")
+}
+
+model Calificacion {
+  id             Int         @id @default(autoincrement())
+  inscripcion_id Int
+  parcial        Int
+  calificacion   Decimal     @db.Decimal(4, 2)
+  inscripcion    Inscripcion @relation(fields: [inscripcion_id], references: [id], onDelete: Cascade)
+
+  @@map("calificaciones")
+}
